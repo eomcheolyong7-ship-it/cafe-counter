@@ -20,8 +20,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: 안드로이드 SDK 설정
-        uses: android-actions/setup-android@v3
+      # ubuntu-latest 가상머신에는 안드로이드 SDK가 이미 깔려 있다.
+      # android-actions/setup-android 는 라이선스 동의를 사람이 터미널에서
+      # y를 눌러야 하는 방식으로 물어보는데, 자동화 환경이라 아무도 답하지 못해
+      # 멈춰버린다(관리가 잘 안 되는 액션이라 이런 문제가 자주 보고된다).
+      # 그래서 이 액션을 빼고, 라이선스만 "yes" 를 미리 흘려보내 자동으로 동의시킨다.
+      - name: 안드로이드 SDK 라이선스 동의
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - name: Gradle 설정
         uses: gradle/actions/setup-gradle@v4
