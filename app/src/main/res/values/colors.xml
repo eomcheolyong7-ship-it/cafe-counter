@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      혼잡도 단계 색.
+      신호등 색 관례를 그대로 따르되, 색만으로 구분되지 않도록 화면에서는
+      항상 "여유 / 혼잡 / 많이 혼잡" 글자 라벨과 함께 보여준다.
+      (색각 이상이 있어도 글자로 구분 가능하게)
+    -->
+    <color name="level_relaxed">#7CB342</color>
+    <color name="level_busy">#F57C00</color>
+    <color name="level_crowded">#D32F2F</color>
+
+    <!--
+      막대의 빈 부분. 반투명 회색이라 밝은 테마/어두운 테마 양쪽에서
+      배경과 자연스럽게 섞인다.
+    -->
+    <color name="bar_track">#33888888</color>
+</resources>

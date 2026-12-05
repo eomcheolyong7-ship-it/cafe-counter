@@ -1,0 +1,35 @@
+name: Update Menu
+
+# 매주 월요일 06:00(KST, UTC 21:00 일요일)에 식단표를 다시 긁어서
+# menu/menu.json을 갱신한다. Actions 탭에서 수동 실행도 가능.
+on:
+  schedule:
+    - cron: '0 21 * * 0'
+  workflow_dispatch:
+
+jobs:
+  update-menu:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 소스 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Node.js 설정
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 식단표 스크래핑
+        run: node scripts/scrape_menu.js
+
+      - name: 변경 사항 커밋
+        run: |
+          git config user.name "menu-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add menu/menu.json
+          if git diff --cached --quiet; then
+            echo "변경 없음 - 커밋 생략"
+          else
+            git commit -m "chore: 주간 식단표 자동 갱신"
+            git push
+          fi

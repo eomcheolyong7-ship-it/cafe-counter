@@ -1,0 +1,4 @@
+<resources>
+    <!-- 설정/관리자 화면에서 뒤로 가기 화살표를 쓰기 위해 액션바가 있는 테마를 쓴다. -->
+    <style name="Theme.CafeCounter" parent="Theme.MaterialComponents.DayNight.DarkActionBar" />
+</resources>

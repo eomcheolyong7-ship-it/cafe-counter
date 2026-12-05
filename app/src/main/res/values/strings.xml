@@ -1,0 +1,54 @@
+<resources>
+    <string name="app_name">학식 결제 카운터</string>
+
+    <!-- 공통 -->
+    <string name="count_format">%1$s: %2$d건</string>
+    <string name="cancel">취소</string>
+    <string name="plus">+</string>
+    <string name="minus">−</string>
+
+    <!-- 일반 화면 -->
+    <string name="status_auto">자동 감지 모드\n결제 알림이 오면 자동으로 기록됩니다</string>
+    <string name="status_manual">수동 기록 모드\n결제 후 해당 가게 버튼을 눌러 주세요</string>
+    <string name="warning_no_permission">알림 접근 권한이 꺼져 있어 자동 감지가 동작하지 않습니다.\n여기를 눌러 설정으로 이동하세요.</string>
+    <string name="manual_log_button">%1$s 기록</string>
+    <string name="manual_logged">%1$s 기록됐습니다</string>
+
+    <!-- 설정 -->
+    <string name="settings_title">설정</string>
+    <string name="section_collect_mode">수집 방식</string>
+    <string name="section_collect_mode_desc">자동 감지는 알림 접근 권한이 필요합니다. 권한을 켤 수 없으면 수동 기록을 쓰세요.</string>
+    <string name="mode_auto">자동 감지 (결제 알림 읽기)</string>
+    <string name="mode_manual">수동 기록 (버튼으로 직접)</string>
+    <string name="section_permission">알림 접근 권한</string>
+    <string name="permission_on">현재 상태: 켜짐</string>
+    <string name="permission_off">현재 상태: 꺼짐</string>
+    <string name="grant_access">알림 접근 권한 설정</string>
+    <string name="auto_needs_permission">알림 접근 권한이 꺼져 있어 지금은 아무것도 기록되지 않습니다. 아래에서 권한을 켜 주세요.</string>
+    <string name="app_info">앱 정보 (버전 1.0)</string>
+    <string name="admin_taps_remaining">%1$d번 더 누르면 관리자 모드로 들어갑니다</string>
+
+    <!-- 혼잡도 -->
+    <string name="congestion_heading">지금 혼잡도</string>
+    <string name="congestion_subtitle">최근 30분 기준 추정</string>
+    <string name="store_with_seats">%1$s · %2$d석</string>
+    <string name="level_relaxed">여유</string>
+    <string name="level_busy">혼잡</string>
+    <string name="level_crowded">많이 혼잡</string>
+
+    <!-- 식단표 -->
+    <string name="menu_title">이번 주 식단</string>
+    <string name="menu_refresh">새로고침</string>
+    <string name="menu_hours">운영시간 %1$s</string>
+    <string name="menu_fetch_failed">식단표를 받아오지 못했습니다. 인터넷 연결을 확인하세요.</string>
+    <string name="menu_not_configured">MenuConfig.kt 의 OWNER/REPO 값을 아직 설정하지 않았습니다.</string>
+    <string name="menu_showing_cached">(마지막으로 받아온 식단표를 보여주는 중)</string>
+
+    <!-- 관리자 모드 -->
+    <string name="admin_title">관리자 모드</string>
+    <string name="admin_counts_heading">가게별 누적 건수</string>
+    <string name="reset_all">전체 초기화</string>
+    <string name="reset">초기화</string>
+    <string name="reset_confirm_title">전체 초기화</string>
+    <string name="reset_confirm_message">모든 가게의 누적 건수와 감지 기록을 지웁니다. 되돌릴 수 없습니다.</string>
+</resources>
