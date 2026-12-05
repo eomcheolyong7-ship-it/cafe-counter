@@ -1,6 +1,6 @@
 name: Build APK
 
-# 수동 실행(Actions 탭의 Run workflow 버튼) 또는 push할 때마다 APK를 빌드한다.
+# Actions 탭의 "Run workflow" 버튼으로 수동 실행하거나, push 할 때마다 자동으로 빌드한다.
 on:
   push:
     branches: [main, master]
@@ -20,13 +20,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # ubuntu-latest 가상머신에는 안드로이드 SDK가 이미 깔려 있다.
-      # android-actions/setup-android 는 라이선스 동의를 사람이 터미널에서
-      # y를 눌러야 하는 방식으로 물어보는데, 자동화 환경이라 아무도 답하지 못해
-      # 멈춰버린다(관리가 잘 안 되는 액션이라 이런 문제가 자주 보고된다).
-      # 그래서 이 액션을 빼고, 라이선스만 "yes" 를 미리 흘려보내 자동으로 동의시킨다.
-      - name: 안드로이드 SDK 라이선스 동의
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+      # ubuntu-latest 가상머신에는 안드로이드 SDK가 이미 깔려 있으므로 따로 설치하지 않는다.
+      #
+      # android-actions/setup-android 액션을 쓰지 않는 이유:
+      # 그 액션은 SDK 라이선스 동의를 "사람이 터미널에서 y를 눌러야 하는" 방식으로
+      # 띄우는데, 자동화 환경에는 답해 줄 사람이 없어서 거기서 멈춰 버린다.
+      # 그래서 yes 를 미리 흘려보내 비대화형으로 동의시키고, 필요한 패키지만 직접 깐다.
+      - name: 안드로이드 SDK 준비
+        run: |
+          set -eu
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          # 라이선스 동의. 이미 동의돼 있으면 아무 일도 일어나지 않는다.
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          # compileSdk 34 로 빌드하는 데 필요한 것들. 이미 있으면 그냥 넘어간다.
+          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          echo "--- 설치된 패키지 ---"
+          "$SDKMANAGER" --list_installed || true
 
       - name: Gradle 설정
         uses: gradle/actions/setup-gradle@v4
@@ -34,11 +44,12 @@ jobs:
           gradle-version: '8.7'
 
       - name: 디버그 APK 빌드
-        run: gradle assembleDebug
+        run: gradle assembleDebug --stacktrace
 
-      # 빌드가 끝나면 Actions 실행 결과 페이지 하단의 Artifacts에서 받을 수 있다.
+      # 빌드가 끝나면 이 실행 결과 페이지 맨 아래 Artifacts 에서 받을 수 있다.
       - name: APK 업로드
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
