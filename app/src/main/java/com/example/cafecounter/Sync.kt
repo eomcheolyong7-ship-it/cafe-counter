@@ -1,6 +1,8 @@
 package com.example.cafecounter
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -55,6 +57,7 @@ object Sync {
             .put("s", target.prefsKey)
             .put("t", timestamp)
             .put("d", deviceId(appContext))
+            .put("v", 1)
             .toString()
 
         sender.execute {
@@ -65,6 +68,43 @@ object Sync {
                 // 밀려 있던 것도 이 참에 같이 보낸다.
                 flushOutbox(appContext)
             }
+        }
+    }
+
+    /**
+     * 관리자 모드에서 쓰는 보정 기록.
+     *
+     * 1건=+1 이 아니라 임의의 값([delta], 음수 가능)을 올려서, 다음 집계 때
+     * 모두의 "최근 30분" 합계에 그만큼 더하거나 뺀다. 과거 기록을 고치는 게
+     * 아니라 지금 시각으로 보정 기록 하나를 새로 추가하는 방식이라, 이 보정도
+     * 시간이 지나면(30분 뒤) 다른 기록처럼 자연히 창에서 빠진다.
+     *
+     * [onDone] 은 전송 성공/실패와 무관하게 메인 스레드에서 한 번 불린다
+     * (호출한 쪽에서 화면을 다시 그리는 용도).
+     */
+    fun postCorrection(context: Context, target: Target, delta: Int, onDone: () -> Unit = {}) {
+        val appContext = context.applicationContext
+        val main = Handler(Looper.getMainLooper())
+
+        if (!SyncConfig.isEnabled) {
+            main.post(onDone)
+            return
+        }
+
+        val body = JSONObject()
+            .put("s", target.prefsKey)
+            .put("t", System.currentTimeMillis())
+            .put("d", deviceId(appContext))
+            .put("v", delta)
+            .toString()
+
+        sender.execute {
+            if (!send(body)) {
+                appendOutbox(appContext, body)
+            } else {
+                flushOutbox(appContext)
+            }
+            main.post(onDone)
         }
     }
 
@@ -99,9 +139,11 @@ object Sync {
                 if (store.isEmpty()) continue
                 // 최근 N건을 받아온 것이므로, 30분 구간으로 거르는 건 여기서 한다.
                 if (event.optLong("t", 0L) < sinceTs) continue
-                counts[store] = (counts[store] ?: 0) + 1
+                // v 가 없는 옛 기록은 감지 1건=+1 로 본다. 관리자 보정은 음수일 수 있다.
+                val delta = event.optInt("v", 1)
+                counts[store] = (counts[store] ?: 0) + delta
             }
-            counts
+            counts.mapValues { (_, v) -> v.coerceAtLeast(0) }
         } catch (e: Exception) {
             null
         }

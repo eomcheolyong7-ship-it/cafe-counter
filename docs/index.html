@@ -155,9 +155,12 @@
 
   <section class="panel" id="adminPanel" hidden>
     <h2>관리자 모드</h2>
-    <p id="adminNote">최근 30분 집계</p>
+    <p id="adminNote">최근 30분 집계 (공유, 아이폰·안드로이드 모두 반영)</p>
     <div id="tallies"></div>
-    <div class="btnrow"><button class="btn ghost" id="btnCloseAdmin" type="button">닫기</button></div>
+    <div class="btnrow">
+      <button class="btn ghost" id="btnResetAdmin" type="button">전체 초기화</button>
+      <button class="btn ghost" id="btnCloseAdmin" type="button">닫기</button>
+    </div>
   </section>
 
 </div>
@@ -203,7 +206,7 @@
   var el = {};
   ["notice","congRows","congSub","stores","menuPanel","menuWeekLabel","menuContent","menuNote",
    "btnMenuToggle","btnCloseMenu","settingsPanel","adminPanel","adminNote","tallies",
-   "btnSettings","btnCloseSettings","btnAppInfo","btnCloseAdmin"].forEach(function (id) {
+   "btnSettings","btnCloseSettings","btnAppInfo","btnCloseAdmin","btnResetAdmin"].forEach(function (id) {
     el[id] = document.getElementById(id);
   });
 
@@ -280,7 +283,7 @@
   }
 
   function logTap(store) {
-    var ev = { s: store.id, t: Date.now(), d: deviceId() };
+    var ev = { s: store.id, t: Date.now(), d: deviceId(), v: 1 };
 
     // 서버 응답을 기다리지 않고 화면에 먼저 반영한다.
     recentCounts[store.id] = (recentCounts[store.id] || 0) + 1;
@@ -296,6 +299,22 @@
       box.push(ev);
       writeOutbox(box);
       showNotice("지금은 서버에 연결되지 않아, 기록을 저장해 두었다가 나중에 보냅니다.");
+    });
+  }
+
+  // 관리자 보정: 과거 기록을 고치는 게 아니라 지금 시각으로 보정 기록 하나를
+  // 새로 올린다. 그래서 이 보정도 다른 기록처럼 30분 뒤 창에서 자연히 빠진다.
+  function postCorrection(storeId, delta) {
+    if (!delta) return Promise.resolve();
+    var ev = { s: storeId, t: Date.now(), d: deviceId(), v: delta };
+    recentCounts[storeId] = Math.max(0, (recentCounts[storeId] || 0) + delta);
+    renderTallies();
+    renderCongestion();
+    if (!enabled()) return Promise.resolve();
+    return postEvent(ev).catch(function () {
+      var box = readOutbox();
+      box.push(ev);
+      writeOutbox(box);
     });
   }
 
@@ -318,7 +337,12 @@
           if (!ev || typeof ev.t !== "number") return;
           if (ev.t < since) return;
           if (!(ev.s in counts)) return;
-          counts[ev.s] += 1;
+          // v 가 없는 옛 기록은 감지 1건=+1 로 본다. 관리자 보정은 음수일 수 있다.
+          var delta = typeof ev.v === "number" ? ev.v : 1;
+          counts[ev.s] += delta;
+        });
+        STORES.forEach(function (s) {
+          if (counts[s.id] < 0) counts[s.id] = 0;
         });
       }
       recentCounts = counts;
@@ -472,6 +496,13 @@
   });
   el.btnCloseSettings.addEventListener("click", function () { el.settingsPanel.hidden = true; });
   el.btnCloseAdmin.addEventListener("click", function () { el.adminPanel.hidden = true; });
+  el.btnResetAdmin.addEventListener("click", function () {
+    if (!window.confirm("모든 가게의 집계를 0으로 되돌릴까요? (아이폰·안드로이드 모두에 반영됩니다)")) return;
+    STORES.forEach(function (store) {
+      var current = recentCounts[store.id] || 0;
+      if (current !== 0) postCorrection(store.id, -current);
+    });
+  });
 
   // 휴대폰 "개발자 모드" 처럼, 앱 정보를 연타하면 관리자 화면이 열린다.
   el.btnAppInfo.addEventListener("click", function () {
@@ -490,20 +521,37 @@
 
   function renderTallies() {
     el.adminNote.textContent = connected
-      ? "최근 30분 집계 (전체 합산)"
+      ? "최근 30분 집계 (공유, 아이폰·안드로이드 모두 반영)"
       : "서버에 연결되지 않아 집계를 받아오지 못했습니다";
     el.tallies.textContent = "";
     STORES.forEach(function (store) {
       var row = document.createElement("div");
       row.className = "tallyrow";
+
       var n = document.createElement("span");
       n.className = "tname";
       n.textContent = store.name;
       row.appendChild(n);
+
       var v = document.createElement("span");
       v.className = "tnum";
-      v.textContent = (recentCounts[store.id] || 0) + "건";
+      v.textContent = (recentCounts[store.id] || 0) + "명";
       row.appendChild(v);
+
+      var minus = document.createElement("button");
+      minus.type = "button";
+      minus.className = "btn ghost tallybtn";
+      minus.textContent = "-";
+      minus.addEventListener("click", function () { postCorrection(store.id, -1); });
+      row.appendChild(minus);
+
+      var plus = document.createElement("button");
+      plus.type = "button";
+      plus.className = "btn ghost tallybtn";
+      plus.textContent = "+";
+      plus.addEventListener("click", function () { postCorrection(store.id, 1); });
+      row.appendChild(plus);
+
       el.tallies.appendChild(row);
     });
   }
