@@ -33,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvWarning: TextView
     private lateinit var manualContainer: LinearLayout
     private lateinit var congestionContainer: LinearLayout
+    private lateinit var tvCongSub: TextView
 
     // 혼잡도 계산은 기록 파일을 읽으므로 UI 스레드에서 하지 않는다.
     private val worker = Executors.newSingleThreadExecutor()
@@ -52,6 +53,7 @@ class MainActivity : AppCompatActivity() {
         tvWarning = findViewById(R.id.tvWarning)
         manualContainer = findViewById(R.id.manualContainer)
         congestionContainer = findViewById(R.id.congestionContainer)
+        tvCongSub = findViewById(R.id.tvCongSub)
 
         findViewById<Button>(R.id.btnSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
@@ -74,6 +76,9 @@ class MainActivity : AppCompatActivity() {
             IntentFilter(CountStore.ACTION_COUNT_UPDATED),
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        // 네트워크가 끊겨서 못 보낸 기록이 있으면 이 참에 다시 보낸다.
+        Sync.retryPending(this)
+
         // 설정 화면에서 방식을 바꾸고 돌아올 수 있으므로 매번 다시 그린다.
         render()
         renderCongestion()
@@ -122,6 +127,14 @@ class MainActivity : AppCompatActivity() {
     private fun bindCongestion(statuses: List<Congestion.Status>) {
         congestionContainer.removeAllViews()
         val inflater = LayoutInflater.from(this)
+
+        // 공유 저장소를 못 읽었으면 이 폰 기록만 본 것이므로 실제보다 낮게 나온다.
+        // 숫자를 그냥 믿지 않도록 어디 기준인지 밝혀 둔다.
+        val shared = statuses.firstOrNull()?.shared ?: false
+        tvCongSub.setText(
+            if (shared) R.string.congestion_subtitle_shared
+            else R.string.congestion_subtitle_local
+        )
 
         for (status in statuses) {
             val row = inflater.inflate(R.layout.item_congestion, congestionContainer, false)

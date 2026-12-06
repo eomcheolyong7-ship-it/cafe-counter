@@ -28,7 +28,8 @@
             android:textStyle="bold" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:id="@+id/tvCongSub"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/congestion_subtitle"
             android:textSize="12sp"

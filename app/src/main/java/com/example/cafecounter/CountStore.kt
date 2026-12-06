@@ -54,6 +54,13 @@ object CountStore {
         p.edit().putInt(target.prefsKey, next).apply()
 
         DetectionLog.append(context, target, source, delta)
+
+        // 실제로 사람이 한 명 들어온 건만 공유 저장소로 보낸다.
+        // admin(관리자 보정)은 실제 입장 시점과 무관하고, 음수 조정도 보낼 게 없다.
+        if (delta > 0 && (source == "auto" || source == "manual")) {
+            Sync.postDetection(context, target, System.currentTimeMillis())
+        }
+
         notifyUpdated(context)
     }
 

@@ -31,6 +31,8 @@
     <!-- 혼잡도 -->
     <string name="congestion_heading">지금 혼잡도</string>
     <string name="congestion_subtitle">최근 30분 기준 추정</string>
+    <string name="congestion_subtitle_shared">최근 30분 기준 · 아이폰 포함 모두의 기록 합산</string>
+    <string name="congestion_subtitle_local">최근 30분 기준 · 이 폰의 기록만 (공유 연결 안 됨)</string>
     <string name="store_with_seats">%1$s · %2$d석</string>
     <string name="level_relaxed">여유</string>
     <string name="level_busy">혼잡</string>

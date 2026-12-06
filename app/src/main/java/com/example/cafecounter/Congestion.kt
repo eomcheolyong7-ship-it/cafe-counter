@@ -55,7 +55,12 @@ object Congestion {
         val estimatedPeople: Int,
         /** 좌석 수 대비 비율. 1.0 을 넘을 수도 있다(만석 초과). */
         val ratio: Double,
-        val level: CongestionLevel
+        val level: CongestionLevel,
+        /**
+         * 공유 저장소(모든 사람의 기록)를 기준으로 계산했는지.
+         * false 면 이 폰에 쌓인 기록만 본 것이라 실제보다 한참 낮게 나온다.
+         */
+        val shared: Boolean
     )
 
     fun levelOf(ratio: Double): CongestionLevel = when {
@@ -67,20 +72,38 @@ object Congestion {
     /**
      * 가게별 현재 혼잡 상태를 [Targets.ALL] 순서대로 돌려준다.
      *
-     * 기록 파일을 읽으므로 UI 스레드에서 바로 부르지 말 것.
+     * 먼저 공유 저장소에서 모든 사람의 기록을 받아오고(아이폰 웹 사용자 포함),
+     * 실패하거나 설정이 없으면 이 폰의 기록만으로 계산한다.
+     *
+     * 네트워크와 파일을 쓰므로 UI 스레드에서 바로 부르지 말 것.
      */
     fun statuses(context: Context, now: Long = System.currentTimeMillis()): List<Status> {
-        val recent = DetectionLog.countsWithin(context, OCCUPANCY_WINDOW_MS, now)
+        val since = now - OCCUPANCY_WINDOW_MS
+
+        // 공유 저장소 기준 (키: Target.prefsKey)
+        val sharedCounts = Sync.fetchRecentCounts(since)
+        val isShared = sharedCounts != null
+
+        // 로컬 기록 기준 (키: Target.displayName)
+        val localCounts = if (isShared) {
+            emptyMap()
+        } else {
+            DetectionLog.countsWithin(context, OCCUPANCY_WINDOW_MS, now)
+        }
 
         return Targets.ALL.map { target ->
-            val detected = recent[target.displayName] ?: 0
+            val detected = if (isShared) {
+                sharedCounts!![target.prefsKey] ?: 0
+            } else {
+                localCounts[target.displayName] ?: 0
+            }
             val people = if (PARTICIPATION_RATE in 0.0..1.0 && PARTICIPATION_RATE > 0.0) {
                 (detected / PARTICIPATION_RATE).roundToInt()
             } else {
                 detected
             }
             val ratio = if (target.seats > 0) people.toDouble() / target.seats else 0.0
-            Status(target, people, ratio, levelOf(ratio))
+            Status(target, people, ratio, levelOf(ratio), isShared)
         }
     }
 }
